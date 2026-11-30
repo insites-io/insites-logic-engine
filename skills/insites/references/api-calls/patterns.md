@@ -234,12 +234,14 @@
 
 ```liquid
 <!-- Listen for incoming webhook -->
-{% if context.request.request_method == 'POST' %}
-  {% assign payload = context.request.body_json %}
+<!-- On a page with method: post. Sign-check the raw body, context.post_params, never the parsed payload:
+     a re-serialised payload never matches the sender's bytes. context.request.raw_body is always blank. -->
+{% if context.post_params != blank %}
+  {% assign payload = context.params %}
 
   <!-- Verify webhook signature -->
-  {% assign signature = context.request.headers.X_Webhook_Signature %}
-  {% assign expected = payload | compute_hmac: context.constants.WEBHOOK_SECRET %}
+  {% assign signature = context.headers.HTTP_X_WEBHOOK_SIGNATURE | append: '' | downcase %}
+  {% assign expected = context.post_params | compute_hmac: context.constants.WEBHOOK_SECRET %}
 
   {% if signature == expected %}
     <!-- Process webhook -->

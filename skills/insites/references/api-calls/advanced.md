@@ -190,9 +190,11 @@
 
 ```liquid
 <!-- Secure webhook endpoint -->
-{% if context.request.request_method == 'POST' %}
-  {% assign raw_body = context.request.raw_body %}
-  {% assign signature = context.request.headers.X_Webhook_Signature %}
+<!-- On a page with method: post. context.request is not an object: context.request.raw_body is always blank. -->
+<!-- context.post_params is the raw body, byte for byte (measured on prod01, 30 Nov 2026). -->
+{% if context.post_params != blank %}
+  {% assign raw_body = context.post_params %}
+  {% assign signature = context.headers.HTTP_X_WEBHOOK_SIGNATURE | append: '' | downcase %}
 
   <!-- Verify signature -->
   {% assign expected_sig = raw_body | compute_hmac: context.constants.WEBHOOK_SECRET %}
@@ -200,7 +202,7 @@
   {% if signature != expected_sig %}
     <!-- Reject invalid webhook -->
   {% else %}
-    {% assign payload = context.request.body_json %}
+    {% assign payload = context.params %}
 
     {% case payload.event_type %}
       {% when 'user.created' %}
