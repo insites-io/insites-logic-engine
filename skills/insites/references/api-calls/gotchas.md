@@ -360,8 +360,10 @@ request_headers: |
 **Issue**: Signature verification fails
 
 ```liquid
-{% assign received_sig = context.request.headers.X_Webhook_Signature %}
-{% assign computed_sig = payload | compute_hmac: context.constants.WEBHOOK_SECRET %}
+<!-- Sign-check the raw body (context.post_params), never a parsed or re-serialised payload. -->
+<!-- context.request is not an object on the platform; headers arrive CGI-style in context.headers. -->
+{% assign received_sig = context.headers.HTTP_X_WEBHOOK_SIGNATURE | append: '' | downcase %}
+{% assign computed_sig = context.post_params | compute_hmac: context.constants.WEBHOOK_SECRET %}
 
 {% unless received_sig == computed_sig %}
   <!-- Reject webhook - signature mismatch -->
