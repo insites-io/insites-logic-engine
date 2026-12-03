@@ -124,7 +124,7 @@ configuration:
 {% endform %}
 ```
 
-The reCAPTCHA keys come from the instance's Integrations screen in the IIA admin, not from a module manifest or environment variables. See [gotchas](gotchas.md#spam-protection-not-validating).
+The reCAPTCHA keys come from the instance's Integrations screen in the IIA admin, not from a module manifest or environment variables. Only one reCAPTCHA version can be on per instance: the Insites reCAPTCHA page (docs.insites.io, read 3 December 2026) says turning on v2 turns off v3, and the reverse. So every reCAPTCHA form on an instance must use the version that is on there, in both its `spam_protection:` key and its tag. What a form set to the other version does on submit is not measured. See [gotchas](gotchas.md#spam-protection-not-validating).
 
 ## Form Attributes
 
