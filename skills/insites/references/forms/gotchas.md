@@ -239,9 +239,11 @@ Or include in form data:
 
 **Cause 2:** The instance has no CAPTCHA keys. reCAPTCHA keys are not read from a module manifest or from environment variables: each instance holds its own, entered in the Integrations screen of the IIA admin (also reachable from Console). Until they are entered, a form that uses `{% spam_protection "recaptcha_v2" %}` or `"recaptcha_v3"` fails, and the instance logs `can't find configuration for CAPTCHA`. Measured on new v6 instances in October 2026. `hcaptcha` is different: it works on a new instance with no setup, because it uses the platform's own key.
 
+**Cause 3:** The form uses the other reCAPTCHA version. Only one version can be on per instance: the Insites reCAPTCHA page (read 3 December 2026) says turning on v2 turns off v3, and the reverse. A form keyed `recaptcha_v3` on an instance where v2 is on (or the reverse) is set up for a version the instance is not running. Documented, not measured: what such a form does on submit was not tested.
+
 **Solution:**
 
-1. In the Integrations screen of the instance, enter the reCAPTCHA site key and secret key.
+1. In the Integrations screen of the instance, enter the reCAPTCHA site key and secret key, for the version your forms use. Check that every reCAPTCHA form on the instance uses that same version.
 2. In the Google reCAPTCHA console, add the instance's domain to the key's allowed domains. A key that does not list the domain fails on that site even when it is entered.
 3. Submit the form once and check the logs for the CAPTCHA error.
 
