@@ -59,71 +59,59 @@ Contains authenticated user information. Only populated if:
 
 ### spam_protection
 
-Protect forms from spam using reCAPTCHA or hCaptcha:
+Spam protection has two parts, and a form needs both:
+
+1. **The form's front matter turns verification on**: `spam_protection: { recaptcha_v2: }`, or `spam_protection: { recaptcha_v3: { action: signup, minimum_score: 0.5 } }` (`minimum_score` is optional, default 0.5). The platform checks the token when the form is posted to `/api/customizations`, and on failure re-renders the form with a 200 and saves nothing.
+2. **The `{% spam_protection %}` tag only renders the widget** (the provider's script and the hidden `g-recaptcha-response` field). It verifies nothing on its own.
+
+The tag without the front matter key protects nothing. Measured on a v6 production instance on 3 December 2026: a platform form with the tag and no `spam_protection:` key saved two posts whose token was blank. A plain HTML `<form>` posting to your own page is never checked either, because only a form configuration (or an authorization policy, see below) runs a check.
 
 ```liquid
 {% spam_protection "recaptcha_v2" %}
-{% spam_protection "recaptcha_v3" %}
+{% spam_protection "recaptcha_v3", action: "signup" %}
 {% spam_protection "hcaptcha" %}
 ```
 
-The tag automatically:
-- Injects spam provider JavaScript
-- Validates tokens on form submission
-- Adds validation error messages
+A complete reCAPTCHA v2 form (`app/forms/contact.liquid`):
 
-Place anywhere in your form. Validation occurs server-side during form processing.
-
-```html
-<form method="POST" action="/contact">
-  <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
-  <input type="email" name="email" required>
-  <textarea name="message" required></textarea>
-
+```liquid
+---
+name: contact
+resource: contact
+resource_owner: anyone
+spam_protection:
+  recaptcha_v2:
+configuration:
+  properties:
+    email:
+    message:
+---
+{% form %}
+  <input type="email" name="{{ form_builder.fields.properties.email.name }}" required>
+  <textarea name="{{ form_builder.fields.properties.message.name }}" required></textarea>
   {% spam_protection "recaptcha_v2" %}
-
   <button type="submit">Send</button>
-</form>
+{% endform %}
 ```
 
 The reCAPTCHA keys are not set in a module manifest or in environment variables. Each instance holds its own, entered in the Integrations screen of the IIA admin, and they do not move when a site moves to a new instance. `hcaptcha` uses the platform's key and needs no setup. See [gotchas](gotchas.md#spam-protection-not-validating).
 
 ## Filters
 
-### spam_protection Filter
-
-Check if spam validation passes:
-
-```liquid
-{% if context.params | spam_protection: "recaptcha_v2" %}
-  Form is not spam
-{% else %}
-  Form failed spam check
-{% endif %}
-```
-
 ### hcaptcha Filter
 
-Verify hCaptcha tokens:
+The only CAPTCHA-checking filter. It takes the whole params hash and no arguments, and returns `true` or `false`. platformOS uses it as the body of an authorization policy, to protect a plain HTML form that posts to a page:
 
 ```liquid
-{% assign token = context.params.h_captcha_response %}
-{% if token | hcaptcha: site_key: "KEY", secret_key: "SECRET" %}
-  Valid hCaptcha response
-{% endif %}
+{% comment %} app/authorization_policies/check_hcaptcha.liquid {% endcomment %}
+---
+name: check_hcaptcha
+redirect_to: /unauthorized
+---
+{{ context.params | hcaptcha }}
 ```
 
-### recaptcha_v3 Filter
-
-Verify reCAPTCHA v3 tokens with score threshold:
-
-```liquid
-{% assign token = context.params.g_recaptcha_response %}
-{% assign is_valid = token | recaptcha_v3: site_key: "KEY", secret_key: "SECRET", threshold: 0.5 %}
-{% if is_valid %}
-  reCAPTCHA verified with sufficient score
-{% endif %}
-```
+On a v6 production instance on 3 December 2026, `{{ context.params | hcaptcha }}` rendered `false` for a request with no token. There is **no reCAPTCHA filter**: `spam_protection`, `recaptcha_v3` and `recaptchav3` are all `undefined filter` on v6 (measured the same day). To check a reCAPTCHA token, post to a form configuration that has the `spam_protection:` key.
 
 ## Related Liquid Tags
 

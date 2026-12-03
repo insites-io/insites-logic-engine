@@ -97,21 +97,34 @@ There is no upload component. The file goes to storage through a presigned uploa
 
 ## Spam Protection
 
-Enable spam protection using the `spam_protection` tag. Supported providers: `recaptcha_v2`, `recaptcha_v3`, and `hcaptcha`.
+Spam protection has two parts, and a form needs both:
 
-```html
-<form method="POST" action="/products">
-  <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+1. **The form's front matter turns verification on**: `spam_protection: { recaptcha_v2: }`, or `spam_protection: { recaptcha_v3: { action: signup, minimum_score: 0.5 } }` (`minimum_score` is optional, default 0.5). The platform checks the token when the form is posted to `/api/customizations`, and on failure re-renders the form with a 200 and saves nothing.
+2. **The `{% spam_protection %}` tag only renders the widget** (the provider's script and the hidden `g-recaptcha-response` field). It verifies nothing on its own.
 
-  <input type="text" name="product[title]" placeholder="Product title">
+The tag without the front matter key protects nothing. Measured on a v6 production instance on 3 December 2026: a platform form with the tag and no `spam_protection:` key saved two posts whose token was blank. A plain HTML `<form>` posting to your own page is never checked either, because only a form configuration (or an authorization policy, see below) runs a check.
 
+```liquid
+---
+name: contact
+resource: contact
+resource_owner: anyone
+spam_protection:
+  recaptcha_v2:
+configuration:
+  properties:
+    email:
+    message:
+---
+{% form %}
+  <input type="email" name="{{ form_builder.fields.properties.email.name }}" required>
+  <textarea name="{{ form_builder.fields.properties.message.name }}" required></textarea>
   {% spam_protection "recaptcha_v2" %}
-
-  <button type="submit">Create</button>
-</form>
+  <button type="submit">Send</button>
+{% endform %}
 ```
 
-Configuration is set in your module's manifest or environment variables. The tag automatically handles token validation during form submission.
+The reCAPTCHA keys come from the instance's Integrations screen in the IIA admin, not from a module manifest or environment variables. See [gotchas](gotchas.md#spam-protection-not-validating).
 
 ## Form Attributes
 

@@ -173,17 +173,19 @@ method: post
 
 ## Spam Protection
 
+The form's front matter turns checking on; the tag only renders the widget. The tag alone protects nothing.
+
 ```liquid
-{% spam_protection "recaptcha_v2" %}
-{% spam_protection "recaptcha_v3", action: "signup" %}
-{% spam_protection "hcaptcha" %}
+---
+spam_protection:
+  recaptcha_v2:          # or recaptcha_v3: { action: signup, minimum_score: 0.5 }
+---
+{% form %}
+  {% spam_protection "recaptcha_v2" %}
+{% endform %}
 ```
 
-Validate in page:
-```liquid
-{% assign valid = context.params | hcaptcha %}
-{% assign valid = context.params | recaptchav3: 'signup' %}
-```
+Outside a form configuration only hCaptcha can be checked, in an authorization policy: `{{ context.params | hcaptcha }}`. There is no reCAPTCHA filter. See [api.md](api.md#spam_protection).
 
 ## Rules
 
