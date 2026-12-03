@@ -256,31 +256,26 @@ Simple search form using GET method:
 
 ## Contact Form with Spam Protection
 
-Complete contact form with reCAPTCHA:
+Complete contact form with reCAPTCHA v2. The `spam_protection:` front matter key is what makes the platform check the token; the tag only draws the widget. A plain HTML `<form>` with the tag and no form configuration is not checked at all.
 
-```html
-<form method="POST" action="/contact">
-  <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
-
-  <div class="form-group">
-    <label for="name">Name</label>
-    <input type="text" id="name" name="contact[name]" required>
-  </div>
-
-  <div class="form-group">
-    <label for="email">Email</label>
-    <input type="email" id="email" name="contact[email]" required>
-  </div>
-
-  <div class="form-group">
-    <label for="message">Message</label>
-    <textarea id="message" name="contact[message]" required></textarea>
-  </div>
-
+```liquid
+---
+name: contact
+resource: contact
+resource_owner: anyone
+spam_protection:
+  recaptcha_v2:
+configuration:
+  properties:
+    email:
+    message:
+---
+{% form %}
+  <input type="email" name="{{ form_builder.fields.properties.email.name }}" required>
+  <textarea name="{{ form_builder.fields.properties.message.name }}" required></textarea>
   {% spam_protection "recaptcha_v2" %}
-
-  <button type="submit">Send Message</button>
-</form>
+  <button type="submit">Send</button>
+{% endform %}
 ```
 
 ## See Also

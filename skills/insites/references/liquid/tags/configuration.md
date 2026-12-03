@@ -253,7 +253,7 @@ Outputs a variable WITHOUT HTML escaping. Use with caution -- XSS risk with user
 
 ## spam_protection
 
-Generates CAPTCHA/spam protection markup.
+Generates CAPTCHA/spam protection markup. It does not verify anything: verification needs the form configuration's `spam_protection:` front matter key (reCAPTCHA) or an authorization policy with `{{ context.params | hcaptcha }}` (hCaptcha). See [forms/api.md](../../forms/api.md#spam_protection).
 
 ```liquid
 {% spam_protection "recaptcha_v2" %}

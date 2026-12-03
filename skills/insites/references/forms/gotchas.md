@@ -235,7 +235,9 @@ Or include in form data:
 
 **Problem:** Spam protection tag renders but doesn't validate submissions.
 
-**Cause:** The instance has no CAPTCHA keys. reCAPTCHA keys are not read from a module manifest or from environment variables: each instance holds its own, entered in the Integrations screen of the IIA admin (also reachable from Console). Until they are entered, a form that uses `{% spam_protection "recaptcha_v2" %}` or `"recaptcha_v3"` fails, and the instance logs `can't find configuration for CAPTCHA`. Measured on new v6 instances in October 2026. `hcaptcha` is different: it works on a new instance with no setup, because it uses the platform's own key.
+**Cause 1:** The form has no `spam_protection:` key in its front matter. The tag only renders the widget; without the key nothing checks the token, and a post with a blank token is saved. Measured on a v6 production instance on 3 December 2026. Add `spam_protection: { recaptcha_v2: }` (or `recaptcha_v3`) to the form configuration.
+
+**Cause 2:** The instance has no CAPTCHA keys. reCAPTCHA keys are not read from a module manifest or from environment variables: each instance holds its own, entered in the Integrations screen of the IIA admin (also reachable from Console). Until they are entered, a form that uses `{% spam_protection "recaptcha_v2" %}` or `"recaptcha_v3"` fails, and the instance logs `can't find configuration for CAPTCHA`. Measured on new v6 instances in October 2026. `hcaptcha` is different: it works on a new instance with no setup, because it uses the platform's own key.
 
 **Solution:**
 
@@ -250,6 +252,14 @@ The keys belong to the instance, so nothing copies them: not a deploy, not a dat
 - Get the secret key from the Google reCAPTCHA console, or create a new key pair there.
 - Add the new domain to the key in Google.
 - Enter both keys in the new instance's Integrations screen, then test a submission.
+
+## A Junk reCAPTCHA Token Is Sent to Google and Billed
+
+**Problem:** Bots that post a made-up `g-recaptcha-response` run up the instance owner's Google reCAPTCHA bill, even though every post is rejected.
+
+**Cause:** Measured on a v6 production instance on 2 December 2026 with a reCAPTCHA v2 form and Google Cloud Monitoring (`recaptchaenterprise.googleapis.com/assessment_count`): 6 posts with a blank token were rejected and **not** sent to Google (0 assessments); 5 posts with an 18-character junk token were rejected **and** sent to Google, each counted as one assessment with `token_status` `malformed`. Each assessment counts toward the key's Google Cloud bill.
+
+**Avoid:** not measured whether a form's `authorization_policies` run before the spam check, so do not rely on site code to stop it. Watch the key's `assessment_count` for `malformed` spikes, and restrict the key to the site's domains. Which token shapes Google labels `malformed` was not measured.
 
 ## Posted Values Arrive HTML-Entity-Decoded
 

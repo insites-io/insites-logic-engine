@@ -273,7 +273,7 @@ Output without HTML escaping (unescaped). Writes the string exactly as it is. No
 
 ## spam_protection
 
-Render CAPTCHA markup for form spam protection.
+Render CAPTCHA markup for form spam protection. It renders only; it checks nothing. The token is checked when the form configuration has a `spam_protection:` front matter key (see [forms/api.md](../../forms/api.md#spam_protection)). With the tag alone, a post with a blank token is saved.
 
 ```liquid
 {% spam_protection "recaptcha_v2" %}
