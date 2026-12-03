@@ -102,7 +102,7 @@ Spam protection has two parts, and a form needs both:
 1. **The form's front matter turns verification on**: `spam_protection: { recaptcha_v2: }`, or `spam_protection: { recaptcha_v3: { action: signup, minimum_score: 0.5 } }` (`minimum_score` is optional, default 0.5). The platform checks the token when the form is posted to `/api/customizations`, and on failure re-renders the form with a 200 and saves nothing.
 2. **The `{% spam_protection %}` tag only renders the widget** (the provider's script and the hidden `g-recaptcha-response` field). It verifies nothing on its own.
 
-The tag without the front matter key protects nothing. Measured on a v6 production instance on 3 December 2026: a platform form with the tag and no `spam_protection:` key saved two posts whose token was blank. A plain HTML `<form>` posting to your own page has no form configuration to carry the key, so expect it to be unchecked unless an authorization policy checks it (see below); not measured.
+The tag without the front matter key protects nothing. Measured on a v6 production instance on 3 December 2026: a platform form with the tag and no `spam_protection:` key saved two posts whose token was blank. A plain HTML `<form>` posting to your own page has no form configuration to carry the key, so expect it to be unchecked unless an authorization policy checks it (see [api.md](api.md#hcaptcha-filter)); not measured.
 
 ```liquid
 ---
