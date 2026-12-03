@@ -189,7 +189,7 @@ Outside a form configuration only hCaptcha can be checked, in an authorization p
 
 ## Rules
 
-- Use HTML `<form>` tags, NOT `{% form %}`
+- Use HTML `<form>` tags, NOT `{% form %}`, except for reCAPTCHA: checking a reCAPTCHA token needs a form configuration (`{% form %}` with `spam_protection:` front matter) or a Forms module form
 - Always include CSRF token for non-GET requests
 - Use bracket notation: `name="resource[field]"`
 - Access form data via `context.params` (page handlers) or `form` (form-definition `callback_actions`)
