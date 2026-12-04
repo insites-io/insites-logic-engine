@@ -94,7 +94,7 @@ configuration:
 {% endform %}
 ```
 
-The reCAPTCHA keys are not set in a module manifest or in environment variables. Each instance holds its own, entered in the Integrations screen of the IIA admin, and they do not move when a site moves to a new instance. `hcaptcha` uses the platform's key and needs no setup. Only one reCAPTCHA version can be on per instance: the Insites reCAPTCHA page (docs.insites.io, read 3 December 2026) says turning on v2 turns off v3, and the reverse. So every reCAPTCHA form on an instance must use the version that is on there, in both its `spam_protection:` key and its tag. What a form set to the other version does on submit is not measured. See [gotchas](gotchas.md#spam-protection-not-validating).
+The reCAPTCHA keys are not set in a module manifest or in environment variables. Each instance holds its own, entered in the Integrations screen of the IIA admin, and they do not move when a site moves to a new instance. `hcaptcha` uses the platform's key and needs no setup. Only one reCAPTCHA version can be on per instance: the Insites reCAPTCHA page (docs.insites.io, read 3 December 2026) says turning on v2 turns off v3, and the reverse. So every reCAPTCHA form on an instance must use the version that is on there, in both its `spam_protection:` key and its tag. The reason, read from the IIA source and measured on a v6 production instance on 4 December 2026: the platform holds one site key and secret, and the Integrations screen replaces them when you turn on a version, so every form gets that key whatever its version. A form set to the other version cannot be submitted (see [gotchas](gotchas.md#spam-protection-not-validating), Cause 3).
 
 ## Filters
 

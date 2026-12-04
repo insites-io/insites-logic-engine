@@ -239,7 +239,14 @@ Or include in form data:
 
 **Cause 2:** The instance has no CAPTCHA keys. reCAPTCHA keys are not read from a module manifest or from environment variables: each instance holds its own, entered in the Integrations screen of the IIA admin (also reachable from Console). Until they are entered, a form that uses `{% spam_protection "recaptcha_v2" %}` or `"recaptcha_v3"` fails, and the instance logs `can't find configuration for CAPTCHA`. Measured on new v6 instances in October 2026. `hcaptcha` is different: it works on a new instance with no setup, because it uses the platform's own key.
 
-**Cause 3:** The form uses the other reCAPTCHA version. Only one version can be on per instance: the Insites reCAPTCHA page (read 3 December 2026) says turning on v2 turns off v3, and the reverse. A form keyed `recaptcha_v3` on an instance where v2 is on (or the reverse) is set up for a version the instance is not running. Documented, not measured: what such a form does on submit was not tested.
+**Cause 3:** The form uses the other reCAPTCHA version. Only one version can be on per instance: the Insites reCAPTCHA page (read 3 December 2026) says turning on v2 turns off v3, and the reverse. The platform holds one site key and secret, not one per version: the Integrations screen sends the platform the key pair of the version you turn on, with no version attached (`module-v6-crm`, `Recaptcha.vue`), so every form on the instance renders and checks with that one key. Measured on a v6 production instance on 4 December 2026, with test keys:
+
+- **A `recaptcha_v2` form on an instance running v3:** the tickbox shows Google's "ERROR for site owner: Invalid key type", so a visitor cannot get a token and cannot submit. Posts with a blank or junk token were refused (4 of 4). A real v3 token posted by hand was accepted, because the v2 check does not look at the score.
+- **A `recaptcha_v3` form on an instance running v2:** the tag calls `grecaptcha.execute` with the v2 tickbox key, which cannot return a v3 token. Posts with a blank or missing token were refused (5 of 5); a real browser was not tried.
+- **Control, a `recaptcha_v3` form on an instance running v3:** a real browser submission saved, at `minimum_score` 0.5 and at 0.0. Blank, missing and junk tokens were refused (9 of 9).
+- The v3 tag posts its token as `g-recaptcha-response-data[<action>]`, not `g-recaptcha-response`.
+
+So the fault fails closed: nothing gets through, but real visitors cannot submit the form either.
 
 **Solution:**
 
