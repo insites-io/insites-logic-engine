@@ -50,14 +50,14 @@ insites-cli modules remove staging <name>           # Remove a module and its da
 
 ### Constants
 ```bash
-insites-cli constants set --name KEY --value "val" dev    # Set constant
+insites-cli constants set --name KEY --value "val" staging    # Set constant
 insites-cli constants list staging                             # List constants
 ```
 
 ### Migrations
 ```bash
 insites-cli migrations generate staging <name>      # Create migration file
-insites-cli migrations run TIMESTAMP dev        # Run specific migration
+insites-cli migrations run TIMESTAMP staging        # Run specific migration
 insites-cli migrations list staging                 # List migration states
 ```
 
