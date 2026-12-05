@@ -4,7 +4,7 @@
 
 ### Local Development Setup
 
-1. Configure development environment in `.insites` file
+1. Add your staging instance to the `.insites` file
 2. Start GUI server for hot reload:
 
 ```bash

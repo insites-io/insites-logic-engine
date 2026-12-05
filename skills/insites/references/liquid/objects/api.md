@@ -34,13 +34,10 @@ Request URL components. Read-only during template rendering.
 
 ### context.environment
 ```liquid
-{{ context.environment.name }}
-{{ context.environment.is_staging }}
-{{ context.environment.is_production }}
-{{ context.environment.url }}
-{{ context.environment.api_url }}
+{{ context.environment }}
+{% if context.environment == 'production' %}...{% endif %}
 ```
-Deployment environment information.
+A string: `staging` or `production`. It has no properties; use `context.location.host` for the host. See [configuration.md](configuration.md#contextenvironment).
 
 ### context.is_xhr
 ```liquid

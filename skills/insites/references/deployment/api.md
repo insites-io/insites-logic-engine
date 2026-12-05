@@ -107,7 +107,6 @@ Assets pushed to CDN:
 The environment name is a key in `.insites`, and the deploy does the same work whatever it is called. No environment runs tests or extra checks: run `insites-cli test run staging` yourself before you deploy to production.
 
 ```bash
-insites-cli deploy development
 insites-cli deploy staging
 insites-cli deploy production
 ```

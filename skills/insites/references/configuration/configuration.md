@@ -92,8 +92,8 @@ Detect current environment in templates:
   <!-- Production only -->
   {% include 'analytics' %}
 {% else %}
-  <!-- Staging/development -->
-  Development Mode Active
+  <!-- Staging -->
+  Staging Mode Active
 {% endif %}
 ```
 
