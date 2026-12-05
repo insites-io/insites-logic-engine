@@ -254,7 +254,7 @@ Common patterns and practical examples for using Insites global objects.
 
 ### Conditional Analytics
 ```liquid
-{%- if context.environment.is_production -%}
+{%- if context.environment == 'production' -%}
   <script>
     // Production analytics
     gtag('config', '{{ context.constants.ga_tracking_id }}');
@@ -262,9 +262,9 @@ Common patterns and practical examples for using Insites global objects.
 {%- endif -%}
 ```
 
-### Development Mode Helpers
+### Staging Mode Helpers
 ```liquid
-{%- if context.environment.is_staging -%}
+{%- if context.environment == 'staging' -%}
   <div style="background: yellow; padding: 10px; text-align: center;">
     STAGING ENVIRONMENT
   </div>

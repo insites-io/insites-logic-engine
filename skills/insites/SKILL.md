@@ -332,7 +332,7 @@ Need deployment?
 ```
 Need to test a command, query, validator or partial?
 ├─ Write a test — a partial named <name>_test.liquid that mutates the runner's contract → testing/
-├─ Run it — insites-cli test run <env> (staging/development only; deploy first)   → testing/ + cli/
+├─ Run it — insites-cli test run <env> (staging only; deploy first)   → testing/ + cli/
 ├─ Gate CI — exit code, or --min-tests <n> so an empty run fails                  → testing/
 └─ Assertions — equal / presence / includes / match / valid_object / type / …    → testing/
 ```

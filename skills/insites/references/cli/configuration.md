@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Insites CLI (insites-cli) requires configuration through `.insites` environment files to manage deployments across different environments (development, staging, production).
+The Insites CLI (insites-cli) requires configuration through `.insites` environment files to manage deployments to your instances. An Insites instance is either `staging` or `production`.
 
 ## Environment Configuration (.insites File)
 
@@ -94,7 +94,7 @@ There is no default environment. A command run without one stops with `No enviro
 Point the CLI at a `.insites` file in another location with the `CONFIG_FILE_PATH` environment variable. No command takes a `--config` flag.
 
 ```bash
-CONFIG_FILE_PATH=/path/to/.insites insites-cli deploy development
+CONFIG_FILE_PATH=/path/to/.insites insites-cli deploy staging
 ```
 
 ### Multiple Projects
