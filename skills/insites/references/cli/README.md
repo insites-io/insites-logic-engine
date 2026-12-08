@@ -13,59 +13,59 @@ Command-line tools for Insites development.
 
 ### Deployment
 ```bash
-insites-cli deploy dev                          # Deploy to environment
+insites-cli deploy staging                          # Deploy to environment
 insites-cli deploy production                   # Deploy to production
 ```
 
 ### Development
 ```bash
-insites-cli sync dev                            # Watch and sync file changes
-insites-cli gui serve dev                       # Start GraphQL GUI explorer
+insites-cli sync staging                            # Watch and sync file changes
+insites-cli gui serve staging                       # Start GraphQL GUI explorer
 ```
 
 ### Debugging
 ```bash
-insites-cli logs dev                            # Stream live logs until Ctrl+C (alias: l)
-insites-cli logs dev --filter error             # Only entries whose type is "error"
-insites-cli exec liquid dev '<code>'            # Execute Liquid snippet
-insites-cli exec graphql dev '<query>'          # Execute GraphQL query
+insites-cli logs staging                            # Stream live logs until Ctrl+C (alias: l)
+insites-cli logs staging --filter error             # Only entries whose type is "error"
+insites-cli exec liquid staging '<code>'            # Execute Liquid snippet
+insites-cli exec graphql staging '<query>'          # Execute GraphQL query
 ```
 
 ### Testing
 ```bash
-insites-cli test run dev                        # Run every *_test.liquid (staging/development only)
-insites-cli test run dev -n <NAME>              # Run tests whose path contains NAME
-insites-cli test run dev --min-tests 12         # Fail unless at least 12 tests run
-insites-cli test run dev --isolate              # Roll back DB writes the tests make
+insites-cli test run staging                        # Run every *_test.liquid (staging only)
+insites-cli test run staging -n <NAME>              # Run tests whose path contains NAME
+insites-cli test run staging --min-tests 12         # Fail unless at least 12 tests run
+insites-cli test run staging --isolate              # Roll back DB writes the tests make
 ```
 See `references/testing/` for writing tests and gating CI.
 
 ### Modules
 ```bash
-insites-cli modules pull dev <name>             # Pull a module's public files, as modules.zip
+insites-cli modules pull staging <name>             # Pull a module's public files, as modules.zip
 insites-cli modules init <name>                 # Create modules/<name> from the bundled starter
-insites-cli modules list dev                    # List installed modules
-insites-cli modules remove dev <name>           # Remove a module and its data
+insites-cli modules list staging                    # List installed modules
+insites-cli modules remove staging <name>           # Remove a module and its data
 ```
 
 ### Constants
 ```bash
-insites-cli constants set --name KEY --value "val" dev    # Set constant
-insites-cli constants list dev                             # List constants
+insites-cli constants set --name KEY --value "val" staging    # Set constant
+insites-cli constants list staging                             # List constants
 ```
 
 ### Migrations
 ```bash
-insites-cli migrations generate dev <name>      # Create migration file
-insites-cli migrations run TIMESTAMP dev        # Run specific migration
-insites-cli migrations list dev                 # List migration states
+insites-cli migrations generate staging <name>      # Create migration file
+insites-cli migrations run TIMESTAMP staging        # Run specific migration
+insites-cli migrations list staging                 # List migration states
 ```
 
 ### Data
 ```bash
-insites-cli data export dev --path=data.zip     # Export all data
-insites-cli data import dev --path=data.zip --zip  # Import data
-insites-cli data clean dev                      # Clean all data (DANGEROUS)
+insites-cli data export staging --path=data.zip     # Export all data
+insites-cli data import staging --path=data.zip --zip  # Import data
+insites-cli data clean staging                      # Clean all data (DANGEROUS)
 ```
 
 ## Linting (insites-cli audit)
@@ -101,16 +101,16 @@ It does not check Liquid syntax, translations or credentials. It exits 0 even wh
 }
 ```
 
-Generate with: `insites-cli env add dev --email dev@example.com --instance-uuid your-uuid`
+Generate with: `insites-cli env add staging --email dev@example.com --instance-uuid your-uuid`
 
 ## Debugging Workflow
 
 ```bash
 # Terminal 1: Watch logs
-insites-cli logs dev
+insites-cli logs staging
 
 # Terminal 2: Make changes and observe
-insites-cli sync dev
+insites-cli sync staging
 
 # Terminal 3: Test endpoints
 curl -i https://your-instance.staging-insites.io/endpoint

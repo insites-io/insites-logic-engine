@@ -88,6 +88,8 @@ insites-cli migrations list staging
 
 Shows all migrations with status (pending, done, error).
 
+A module migration (`modules/<name>/private/migrations/<timestamp>_<name>.liquid`) is listed as `modules/<name>/<timestamp>_<name>`. Measured on a v6 staging instance on 8 December 2026 (insites-cli 6.6.0).
+
 ## CLI: Show Migration Status
 
 ```bash

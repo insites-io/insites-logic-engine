@@ -341,7 +341,7 @@ insites-cli data clean [environment]
 
 These commands work on the whole instance. There is no per-table export or clean.
 
-`clean` is destructive and not reversible. Only use against staging/dev environments you are willing to wipe.
+`clean` is destructive and not reversible. Only use against staging instances you are willing to wipe.
 
 ---
 

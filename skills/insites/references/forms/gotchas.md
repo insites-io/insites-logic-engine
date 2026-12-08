@@ -235,11 +235,22 @@ Or include in form data:
 
 **Problem:** Spam protection tag renders but doesn't validate submissions.
 
-**Cause:** The instance has no CAPTCHA keys. reCAPTCHA keys are not read from a module manifest or from environment variables: each instance holds its own, entered in the Integrations screen of the IIA admin (also reachable from Console). Until they are entered, a form that uses `{% spam_protection "recaptcha_v2" %}` or `"recaptcha_v3"` fails, and the instance logs `can't find configuration for CAPTCHA`. Measured on new v6 instances in October 2026. `hcaptcha` is different: it works on a new instance with no setup, because it uses the platform's own key.
+**Cause 1:** The form has no `spam_protection:` key in its front matter. The tag only renders the widget; without the key nothing checks the token, and a post with a blank token is saved. Measured on a v6 production instance on 3 December 2026. Add `spam_protection: { recaptcha_v2: }` (or `recaptcha_v3`) to the form configuration.
+
+**Cause 2:** The instance has no CAPTCHA keys. reCAPTCHA keys are not read from a module manifest or from environment variables: each instance holds its own, entered in the Integrations screen of the IIA admin (also reachable from Console). Until they are entered, a form that uses `{% spam_protection "recaptcha_v2" %}` or `"recaptcha_v3"` fails, and the instance logs `can't find configuration for CAPTCHA`. Measured on new v6 instances in October 2026. `hcaptcha` is different: it works on a new instance with no setup, because it uses the platform's own key.
+
+**Cause 3:** The form uses the other reCAPTCHA version. Only one version can be on per instance: the Insites reCAPTCHA page (read 3 December 2026) says turning on v2 turns off v3, and the reverse. The platform holds one site key and secret, not one per version: the Integrations screen sends the platform the key pair of the version you turn on, with no version attached (`module-v6-crm`, `Recaptcha.vue`), so every form on the instance renders and checks with that one key. Measured on a v6 production instance on 4 December 2026, with test keys:
+
+- **A `recaptcha_v2` form on an instance running v3:** the tickbox shows Google's "ERROR for site owner: Invalid key type", so a visitor cannot get a token and cannot submit. Posts with a blank or junk token were refused (4 of 4). A real v3 token posted by hand was accepted, because the v2 check does not look at the score.
+- **A `recaptcha_v3` form on an instance running v2:** the tag calls `grecaptcha.execute` with the v2 tickbox key, which cannot return a v3 token. Posts with a blank or missing token were refused (5 of 5); a real browser was not tried.
+- **Control, a `recaptcha_v3` form on an instance running v3:** a real browser submission saved, at `minimum_score` 0.5 and at 0.0. Blank, missing and junk tokens were refused (9 of 9).
+- The v3 tag posts its token as `g-recaptcha-response-data[<action>]`, not `g-recaptcha-response`.
+
+So the fault fails closed: nothing gets through, but real visitors cannot submit the form either.
 
 **Solution:**
 
-1. In the Integrations screen of the instance, enter the reCAPTCHA site key and secret key.
+1. In the Integrations screen of the instance, enter the reCAPTCHA site key and secret key, for the version your forms use. Check that every reCAPTCHA form on the instance uses that same version.
 2. In the Google reCAPTCHA console, add the instance's domain to the key's allowed domains. A key that does not list the domain fails on that site even when it is entered.
 3. Submit the form once and check the logs for the CAPTCHA error.
 
@@ -250,6 +261,14 @@ The keys belong to the instance, so nothing copies them: not a deploy, not a dat
 - Get the secret key from the Google reCAPTCHA console, or create a new key pair there.
 - Add the new domain to the key in Google.
 - Enter both keys in the new instance's Integrations screen, then test a submission.
+
+## A Junk reCAPTCHA Token Is Sent to Google and Billed
+
+**Problem:** Bots that post a made-up `g-recaptcha-response` run up the instance owner's Google reCAPTCHA bill, even though every post is rejected.
+
+**Cause:** Measured on a v6 production instance on 2 December 2026 with a reCAPTCHA v2 form and Google Cloud Monitoring (`recaptchaenterprise.googleapis.com/assessment_count`): 6 posts with a blank token were rejected and **not** sent to Google (0 assessments); 5 posts with an 18-character junk token were rejected **and** sent to Google, each counted as one assessment with `token_status` `malformed`. Each assessment counts toward the key's Google Cloud bill.
+
+**Avoid:** not measured whether a form's `authorization_policies` run before the spam check, so do not rely on site code to stop it. Watch the key's `assessment_count` for `malformed` spikes, and restrict the key to the site's domains. Which token shapes Google labels `malformed` was not measured.
 
 ## Posted Values Arrive HTML-Entity-Decoded
 
@@ -273,6 +292,20 @@ On the receiving side, check before parsing and answer 400 rather than raising a
   endif
 %}
 ```
+
+## A Top-Level `action` Param Does Not Arrive as Sent
+
+**Problem:** A JSON POST whose body has a top-level `action` key reaches the page with `context.params.action` not equal to the value sent. A page that switched on it answered "not a known action" for `{"action":"question"}`. The same fields wrapped as `{"payload": {...}}` worked. Measured with curl on an Insites v6 instance on 31 October 2026.
+
+**Solution:** wrap the body's fields in `payload` and read `context.params.payload.action`. Never trust a top-level param named `action`.
+
+## `admin_form_update` Needs the Unchanged Fields Too
+
+`FormInput` on `admin_form_update` requires `physical_file_path`, `resource` and `resource_owner` even when you are not changing them. Send all three on every update.
+
+## A Deprecated Platform Form API Is Not a Reason to Skip the Form Builder
+
+The platform update of 15 October 2026 marked `admin_forms` and `admin_form_create` deprecated. The deprecation came from the hosting partner, not from Insites. The Forms module (the IIA form builder) is built on the platform form, and Insites has asked for the deprecation to be removed. Build a form through the Forms module: create the table first, then the form on top of it, with its workflow and autoresponder emails. Do not replace it with a plain HTML form and a page that runs a mutation. Before you follow any deprecation, check whether it is Insites' own product position.
 
 ## A Form Whose Table Is Missing Answers 503
 

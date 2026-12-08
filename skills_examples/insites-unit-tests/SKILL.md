@@ -29,7 +29,7 @@ insites-cli -v
 cd project_directory && insites-cli env list
 ```
 
-**Expected:** At least one staging/development environment listed.
+**Expected:** At least one staging environment listed.
 
 ### 3. The tests module installs itself
 
@@ -816,7 +816,7 @@ insites-cli test run staging -n test/failing_test
 **ABSOLUTE RULES - NO EXCEPTIONS:**
 
 1. **NEVER run tests in production environments**
-2. **The test runner ONLY operates on staging or development**
+2. **The test runner ONLY operates on staging**
 3. **Test data MUST be isolated and cleaned up**
 4. **Credentials in tests MUST use environment variables or test fixtures**
 5. **Email testing MUST use test recipients, never real addresses**

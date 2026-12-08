@@ -212,7 +212,7 @@ Need auth?
 ├─ Define a custom authorization policy → authentication/ (file at `app/authorization_policies/<name>.liquid` referenced from page front matter)
 ├─ OAuth2/social login → authentication/
 ├─ CSRF protection → forms/ (authenticity_token)
-└─ Spam protection (reCAPTCHA/hCaptcha) → forms/ (spam_protection tag)
+└─ Spam protection (reCAPTCHA/hCaptcha) → forms/ (spam_protection front matter + tag)
 ```
 
 ### "I need Liquid templating"
@@ -234,7 +234,7 @@ Need Liquid help?
 │   ├─ Export variables → export tag
 │   ├─ Set response headers/status → response_headers/response_status tags
 │   ├─ Sign in user → sign_in tag
-│   └─ Spam protection → spam_protection tag
+│   └─ Spam protection → spam_protection tag (renders only; forms/ for checking)
 ├─ Filters (data transformation) → liquid/filters/
 │   ├─ Array operations → array_* filters
 │   ├─ Hash/object operations → hash_* filters
@@ -272,7 +272,7 @@ Need forms?
 ├─ Display validation errors → partials/ (render errors from form result)
 ├─ Multi-step form → pages/ + sessions/
 ├─ AJAX form submission → forms/ + pages/ (.json.liquid endpoint)
-└─ Spam protection → forms/ (spam_protection tag)
+└─ Spam protection → forms/ (spam_protection front matter + tag)
 ```
 
 ### "I need notifications"
@@ -332,7 +332,7 @@ Need deployment?
 ```
 Need to test a command, query, validator or partial?
 ├─ Write a test — a partial named <name>_test.liquid that mutates the runner's contract → testing/
-├─ Run it — insites-cli test run <env> (staging/development only; deploy first)   → testing/ + cli/
+├─ Run it — insites-cli test run <env> (staging only; deploy first)   → testing/ + cli/
 ├─ Gate CI — exit code, or --min-tests <n> so an empty run fails                  → testing/
 └─ Assertions — equal / presence / includes / match / valid_object / type / …    → testing/
 ```

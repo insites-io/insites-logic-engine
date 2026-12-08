@@ -37,7 +37,7 @@ insites-cli -v
 cd project_directory && insites-cli env list
 ```
 
-**Expected:** At least one staging/development environment listed.
+**Expected:** At least one staging environment listed.
 
 ---
 

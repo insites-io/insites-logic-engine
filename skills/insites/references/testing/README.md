@@ -6,7 +6,7 @@ run against a real instance — there is no local mock — so they exercise your
 commands, and data.
 
 - **Module slug:** `insites_test` — partials live under `modules/insites_test/…`
-- **Runs on:** `staging` and `development` only. Both runners refuse production.
+- **Runs on:** `staging` only. Both runners refuse production.
 - **The module ships inside `insites-cli`** — `test run` installs or updates it for you, so
   there is nothing to fetch.
 
@@ -78,7 +78,7 @@ listed with the deploy command to fix it — so **deploy first** (`insites-cli d
 or run `insites-cli sync <env>` while you iterate.
 
 Before running anything it reads `context.environment` from the instance and refuses unless
-it is `staging` or `development`. That check is on what the *instance* reports, not your
+it is `staging`. That check is on what the *instance* reports, not your
 local env name: an entry called `prod-copy` pointing at staging runs; one called `staging`
 pointing at production does not.
 
@@ -118,6 +118,8 @@ yourself, because it returns 200 with `total_tests: 0`:
 ```bash
 curl -s "https://<instance>/_tests/run.js" | jq -e '.success and .total_tests > 0 and .total_assertions > 0'
 ```
+
+In zsh, `echo "$json"` turns a `\n` inside a JSON string into a real newline and corrupts the JSON. Pipe with `printf '%s\n' "$json"` or write the response to a file first (measured 22 November 2026).
 
 ## Assertions
 
@@ -175,7 +177,7 @@ Need a check no assertion covers? Fail one by hand:
 | Passes but validates nothing | `contract` not reassigned (rule 3) or rebound (rule 2) | check the `assertions` count is > 0 |
 | `runtime_error` in output | the file raised, usually a nil property read | guard with `if x != blank` |
 | `can't find partial 'modules/insites_test/…'` | module not installed there | `insites-cli test run <env>` installs it |
-| Nothing runs, no error | instance is not staging/development | tests cannot run elsewhere by design |
+| Nothing runs, no error | instance is not staging | tests cannot run elsewhere by design |
 | Passes locally, fails in CI | different data / missing constants | make the test self-contained; set constants on the CI env |
 
 ---

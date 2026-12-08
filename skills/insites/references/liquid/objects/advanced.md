@@ -22,7 +22,8 @@ Advanced patterns and professional techniques for using Insites Liquid objects.
 ```liquid
 {%- assign preview_mode = context.params.preview | default: false -%}
 {%- assign show_draft = context.params.draft | default: false -%}
-{%- assign mode = context.environment.is_staging | default: false -%}
+{%- assign mode = false -%}
+{%- if context.environment == 'staging' -%}{%- assign mode = true -%}{%- endif -%}
 
 {%- assign should_show_drafts = show_draft or mode -%}
 {%- if should_show_drafts -%}
