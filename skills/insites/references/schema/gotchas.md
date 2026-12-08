@@ -42,6 +42,10 @@ Common errors, limits, and troubleshooting for schema files.
 
 **Solution:** This is by design. Old data remains accessible. If you need to clean up data, use a migration to null out or delete records. You can re-add the property later and existing data will still be there.
 
+Measured on a v6 staging instance on 8 December 2026 (insites-cli 6.6.0, TW#27105064): after a deploy removed a field from the schema, its stored values were still in each row's `properties`, `property(name: "x")` still read them, and a `records` filter with `exists` still matched them. Adding the field back in a later deploy, with a different type, kept the stored values (see [A Property's Type Cannot Be Changed While It Holds Values](#a-propertys-type-cannot-be-changed-while-it-holds-values)).
+
+Reading a removed field works; writing it does not. See [A Write That Names a Removed Property Saves Nothing](#a-write-that-names-a-removed-property-saves-nothing).
+
 ### Boolean filter not working
 
 **Cause:** Filtering with `properties: [{ name: "active", value: true }]` -- passing a boolean literal instead of a string.
@@ -118,9 +122,22 @@ Three states, three different reads (TW#26855355, measured on the v6 Ecommerce m
 
 Writing the empty `{}` into another upload property is refused (`tried to store {} in property upload which is not a valid URL`). Read with `property(name:)` first and branch on the shape before copying one upload property into another.
 
-## A Property's Type Cannot Be Changed
+## A Property's Type Cannot Be Changed While It Holds Values
 
-A property's `attribute_type` cannot be changed after it exists. `admin_property_update` refuses string to upload (`conversion of attribute from string to upload not supported`), and settings for the new type are accepted silently while the column stays the old type. Presigned upload URLs need the column to really be `upload` (otherwise `Could not find Property with type upload`).
+Two paths were measured, and both refuse the change.
+
+**Through a schema deploy.** Measured on a v6 staging instance on 8 December 2026 (insites-cli 6.6.0, TW#27105064): a deploy that changed the type of a field that holds values was refused with `Conversion ... not supported`, and the whole deploy failed, not only that schema file. string to datetime, integer to datetime and float to integer were each refused. A field that holds no values changed type in the same kind of deploy.
+
+A migration in the same deploy cannot empty the field first, because the schema is checked before migrations run (see [migrations gotchas](../migrations/gotchas.md#the-schema-is-checked-before-migrations-run)).
+
+**To change the type of a field that holds values, use two deploys:**
+
+1. **Deploy one:** remove the field from the schema, and stop every write that names it (`record_create`, `record_update`, forms, imports). The stored values stay in the rows.
+2. **Deploy two:** add the field back with the new type, restore the writes, and add a migration that converts any stored value whose shape does not fit the new type.
+
+Measured on the same date: the field added back kept its stored values, and they filtered as the new type (a datetime range filter matched values that had been rewritten in the datetime shape). Deploy one must remove the writes as well as the field: a write that names a field no longer in the schema saves nothing (see [A Write That Names a Removed Property Saves Nothing](#a-write-that-names-a-removed-property-saves-nothing)). The two deploys were measured for scalar types only. For a change to `upload`, follow the steps below.
+
+**Through the admin API, to `upload`.** `admin_property_update` refuses string to upload (`conversion of attribute from string to upload not supported`), and settings for the new type are accepted silently while the column stays the old type. Presigned upload URLs need the column to really be `upload` (otherwise `Could not find Property with type upload`).
 
 To convert, in this order:
 
@@ -130,6 +147,21 @@ To convert, in this order:
 4. Re-upload the files.
 
 Never create the upload property first and null afterwards. Measured on a v6 instance (shane-sandbox prod01, scratch table, 5 November 2026, TW#26961444): once the property is an upload, a row still holding text that is not a plain URL refuses **every** write. `record_update` with `null`, `""`, JSON such as `{"type":"file","id":"...","name":"x.pdf","hostedUrl":"https://..."}`, JSON with a `url` key, and plain words all fail with `tried to store ... in property upload which is not a valid URL`. A plain URL does clear to `{}` when nulled. Rows left holding non-URL text also make every `property_upload` read on the table fail (`Property upload should contain only hash`).
+
+## A Write That Names a Removed Property Saves Nothing
+
+Measured on a v6 staging instance on 8 December 2026 (insites-cli 6.6.0, TW#27105064): a `record_update` or `record_create` that names a property no longer in the table's schema fails as a whole with `Unknown properties: <name>`. None of the other properties in that write are saved.
+
+So stop writing a field **before** the deploy that removes it from the schema, or in the same deploy. Code that still writes it after the field is gone loses every write it makes to that table, not just the removed field. `import_models` behaves the same way for a whole batch (see [GraphQL gotchas](../graphql/gotchas.md#import_models-refuses-the-whole-batch-for-one-unknown-property)).
+
+## What a `datetime` Field Stores
+
+Measured on a v6 staging instance on 8 December 2026 (insites-cli 6.6.0, TW#27105064), writing with `record_create` and `record_update`:
+
+- **An offset is kept, not converted to UTC.** A value written with `+08:00` is stored with `+08:00`. A value written as `2026-11-19T08:20:07Z` reads back as `2026-11-19T08:20:07Z`. A `datetime` field reads back in the shape it was written.
+- **An empty string is accepted.** Writing `""` to a `datetime` field succeeds, the field holds `""`, and the row still matches `exists: true`. So `exists: true` does not tell a real date from a blank.
+
+Write every value of a field in one shape (for example UTC with `Z`), so values compare and sort as text the same way. The CRM API is different: its `start_date_time` sent with `+08:00` comes back in UTC (see [CRM controller gotchas](../crm-controllers/gotchas.md#times-are-stored-in-utc)).
 
 ## Use `string` for All Text
 
@@ -163,6 +195,8 @@ Measured on a v6 production instance on 24 October 2026: `admin_table_create` ac
 ## A Module's Private Tables Are Not in `admin_tables`
 
 Measured on a v6 staging instance on 12 November 2026: a module with 13 schema files under `private/schema/` had rows in all 13 tables (the admin `records` query, filtered on `modules/<module>/<table>`, returned them), and `admin_tables` listed none of the 13. It listed 13 other tables, all of them created on the instance. `admin_liquid_partials` treats private partials the same way.
+
+Seen again on a v6 staging instance on 8 December 2026 (insites-cli 6.6.0, TW#27105064): `admin_tables` listed the site's own app tables only, and no `modules/<name>/<table>` table. Whether a module's `public/schema` tables are listed was not checked.
 
 So a deploy of a private schema file cannot be confirmed by listing tables. Confirm it by using the table: read or write a row through the module, or count its rows with the `records` query.
 

@@ -164,6 +164,10 @@ A Console access token (`iak_...`, Console v6.4.1, October 2026) is issued from 
 - The upstream timeout is 25 seconds.
 - Every change is recorded against the person who holds the token.
 
+### A Developer API Key Works for One Site Only
+
+A Developer API key (`insites_developer_...`) works only for the site it was issued for. Measured on a v6 staging instance on 8 December 2026 (insites-cli 6.6.0, TW#27105064): `insites-cli env add` with another site's uuid answered `The Developer API key is not valid for this site.` Get a key for each site.
+
 ### A Re-minted v5 Login Token Is the Same Token
 
 Measured on 14 October 2026: asking a v5 `cli/login` for a new token returned the same token. A 401 means your saved copy is stale, not that the token expired.

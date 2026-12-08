@@ -102,6 +102,8 @@ The link target goes in `feature` with `feature_type` (`contact`, `company` or `
 
 `start_date_time` sent as `2026-08-06T14:03:00+08:00` is stored and returned as `2026-08-06T06:03:00.000Z`. Send an explicit offset and convert on display. Measured 12 August 2026.
 
+This is the CRM API. A `datetime` property written straight with `record_create` or `record_update` keeps the offset it was written with (measured 8 December 2026, see [schema gotchas](../schema/gotchas.md#what-a-datetime-field-stores)).
+
 ### The List Endpoint Before CRM 6.1.5
 
 Measured in June 2026 on an older CRM: `GET /crm/api/v2/activities` ignored filter parameters, sorted by `uuid` rather than by date, and did not hydrate the `opportunity` relation on list rows (it always read null there). A scan with `size=50` and an early stop missed records on later pages. Walk every page to `total_pages` (with `size=1000`), and confirm a link with a GET by uuid. CRM 6.1.5 added list filters and refuses unknown parameters (see [activities](../modules/crm/globals/activities.md)).
