@@ -249,7 +249,7 @@ Must be 18 or older
 
 ### Graceful Degradation
 ```liquid
-{%- if context.environment.is_production -%}
+{%- if context.environment == 'production' -%}
   {%- if data and data.valid -%}
     {{ data | json }}
   {%- else -%}
@@ -328,7 +328,7 @@ Must be 18 or older
   "social_sharing": true
 }' | parse_json -%}
 
-{%- if context.environment.is_staging -%}
+{%- if context.environment == 'staging' -%}
   {%- assign feature_flags['experimental'] = true -%}
 {%- endif -%}
 

@@ -146,7 +146,7 @@ Some filters consume iterators:
 
 The output sanitizer runs over the rendered page, including the JSON. A string value such as `<<Suggested note>>` is treated as a tag: it comes out lower-cased and entity-escaped, and a stray `&lt;/suggested&gt;` is appended after the closing `]`, so the script fails to parse. Measured on an instance in September 2026. Escaping only `</` does not prevent it.
 
-**Solution:** `| json | replace: '<', '\u003c' | replace: '>', '\u003e'`. Liquid leaves the escape alone, and `JSON.parse` turns `\u003c` back into `<`. A hash returned as the body of a JSON-format page was measured escaping itself (no raw `<` in the response), so the fault is JSON written into HTML. The `escape_output_instead_of_sanitize` flag is described in [configuration](../../configuration/README.md).
+**Solution:** `| json | replace: '<', '\u003c' | replace: '>', '\u003e'`. Liquid leaves the escape alone, and `JSON.parse` turns `\u003c` back into `<`. A hash returned as the body of a JSON-format page was measured escaping itself (no raw `<` in the response), so the fault is JSON written into HTML. After the fix, the same URL kept serving the broken render until it was loaded with a fresh query string, so reload with a new query string before you judge the fix. The `escape_output_instead_of_sanitize` flag is described in [configuration](../../configuration/README.md).
 
 ### Problem: Filters That Do Not Exist on v6
 | Not a filter on v6 | Use instead |
@@ -216,6 +216,26 @@ The output sanitizer runs over the rendered page, including the JSON. A string v
 The second argument is not a time zone. On a v6 instance (docs, measured 31 October 2026) this form raised an error. The only date the platform hands you is `'now'`, and `'now'` is UTC, so a page that must show a local calendar day near midnight is wrong by up to a day.
 
 **Solution:** do not pass a zone to `date`. Format `'now'` as UTC, or shift it yourself with `add_to_time` by the zone's offset before formatting. The `add_to_time` shift was the fallback considered in the docs rebuild and is not measured here, and a zone that observes daylight saving changes offset twice a year.
+
+### Problem: Milliseconds for Timing
+```liquid
+{%- assign start_ms = 'now' | strftime: '%s%L' | plus: 0 -%}
+{%- comment %} ... work ... {%- endcomment %}
+{%- assign end_ms = 'now' | strftime: '%s%L' | plus: 0 -%}
+{%- assign took_ms = end_ms | minus: start_ms -%}
+```
+`'now' | strftime: '%s%L' | plus: 0` gives the time in milliseconds as a number, usable for timing a block. Measured on an Insites v6 staging instance, 22 November 2026.
+
+### Problem: `hash_merge` Followed by `to_time` Binds to the Hash
+```liquid
+{%- assign out = out | hash_merge: now: 'now' | to_time -%}
+```
+This is parsed so that `to_time` receives the hash and errors with "first argument must be a parsable time". Compute the value first, then merge it:
+```liquid
+{%- assign now_time = 'now' | to_time -%}
+{%- assign out = out | hash_merge: now: now_time -%}
+```
+Measured on an Insites v6 staging instance, 22 November 2026.
 
 ## String Filter Gotchas
 

@@ -131,6 +131,10 @@ query($t: String, $i: [ID!], $p: String!) {
 
 The same holds for every admin listing measured on two v6 instances on 7 October 2026: `admin_pages`, `admin_liquid_partials`, `admin_graphql`, `admin_email_notifications` and `admin_authorization_policies` each returned 0 files under a `/private/` path. It holds for tables too: `admin_tables` and `admin_model_schemas` do not list a table whose schema is in `private/schema/`, even filtered by its exact name or id, and every IIA module's tables are there. The error from `record_create` on a table named `~` lists every table instead; see [storing data](../building-on-insites/05-storing-data.md#what-to-check-in-order).
 
+### `/admin/api` does not document admin GraphQL
+
+An instance's `/admin/api` page is the REST reference for module data. Checked on an instance on 13 August 2026, signed in as an administrator: it had no mention of `graphql`, `admin_pages`, `admin_liquid_partials` or `admin_assets`. Admin GraphQL at `POST <instance>/api/graph` exposed 36 queries and 93 mutations, including `admin_pages`, `admin_liquid_partials`, `admin_assets` and `admin_tables` with their create, update and delete mutations. Do not conclude that something cannot be done because `/admin/api` does not mention it.
+
 ### A table-not-found error names every table
 
 `record_create` on a table that does not exist answers `Could not find Table with name: <name>. Did you mean one of: <names> ?`. When the name matches no table, `<names>` is every table on the instance, private module tables included, with no cap (350 names measured). When the name is part of some table names, it is only those. `records` filtered by a missing table answers 0 with no error instead, so it cannot tell a missing table from an empty one.
@@ -159,6 +163,8 @@ Measured on a production instance on 9 October 2026 with sixteen sessions postin
 
 A unique `external_id` is a compare-and-swap too: create one row per slot with `external_id: "<key>-<n>"`, and exactly one racing create succeeds while the rest fail with "External has already been taken". Worked example: [`signin/take_slot`](../authentication/patterns.md#what-both-variants-share).
 
+**`external_id` is unique per instance, across every table, not per table.** Measured on a v6 staging instance on 8 December 2026 (insites-cli 6.6.0, TW#27105064): the errors were `Key (instance_id, external_id) already exists` and, from `record_create`, `External has already been taken`. Put the table or a key name in the value (`"<table>-<key>"`) so two tables cannot collide. `record_update` can overwrite `external_id`; an update that sets other properties and leaves `external_id` out keeps it.
+
 ### A property written through `value` is text
 
 A property written with `value` is stored as text, so a later `value_int` filter does not match it; written with `value_int` or `increment`, both filters match. And a **number** passed as `value` fails the whole mutation with no exception: the result holds only an `errors` key and nothing is written. Pass a string (`value: "{{ n }}"`, or `n | append: ''` before binding it as a variable).
@@ -172,6 +178,42 @@ A property written with `value` is stored as text, so a later `value_int` filter
 ```
 
 where `weight_int` is read with `property_int: "weight"` in the query.
+
+## Measured on staging and production, 22 November 2026
+
+Measured on Insites v6 staging and production (shane-sandbox) while testing an audit log (TW#27012470). Where only one stack is named, the other was not run.
+
+### `admin_versions`: what leaves a version and what does not
+
+- **Leaves a version:** a single `record_create` (`resource` is `{}`), `record_update` (`resource` holds every field before the change, including `properties`), `record_delete` (`resource` holds the record before it was deleted), and a `record_create` made by a background job.
+- **Leaves no version:** `records_create` (bulk, two rows tried), `records_update_all`, and a `record_create` inside a rolled-back transaction. A history built from `admin_versions` misses every bulk write.
+- **`whodunnit`:** on a page request with no signed-in user it is `null` for create and delete and the text `record_update` for a plain property update. After `{% sign_in user_id: ... %}` (read on the next request, same cookie) create, update and delete all carry the user's id as a string (staging, one run).
+- **`sort: [{ id: { order: ASC } }]` is not honoured.** Results came back out of id order.
+- **`filter: { id: { range: { gt: "<id>" } } }` is ignored.** It returned versions with lower ids (246 on staging, 48 on production), so there is no usable cursor on `id`.
+- **These filters work:** `filter: { item_id: { value: "<record id>" } }` and `filter: { created_at: { gte: "<iso>" } }`. Page with `created_at` and `item_id`.
+
+### `records` query time as a table grows
+
+Measured on Insites v6 staging (shane-sandbox), 22 November 2026: one table with 12 string properties and 201,000 records spread over 50 values of a `site_uuid` property, loaded with `records_create` in 387 batches of 500 (every batch stored 500; 950 to 4,598 ms per batch, median 1,650 ms). Queries filtered on `table` plus one or two `properties`, sorted by `created_at DESC`, `per_page: 50`, each run three times in a row.
+
+| Records in the table | Time per query |
+|---|---|
+| 7,500, 10,500, 51,000 and 100,500 | 11 to 43 ms every run (first runs up to 58 ms); the unfiltered count took 213 ms on its first run at 100,500 |
+| 201,000, queried straight after the load | first run 54 to 946 ms (count 946, latest 50 for one value 312, page 40 401, two-property filter 557, `contains` on a string 54); second and third runs 14 to 32 ms |
+
+So the first query after a large load can be slow and later runs are fast. Time the second run, or warm the query, before judging a page. Not measured: queries on a cold table hours later, or on other property types.
+
+### `record_delete` needs `table`
+
+`record_delete(id: ...)` alone fails with "You must specify table to which the record should belong". Pass `table:` as well. Measured on staging.
+
+### `records_create` properties need a `PropertiesObject` variable
+
+`records_create(records: [{ table: "t", properties: { marker: $a } }])` is refused: "Argument 'properties' ... has an invalid value ({marker: $a}). Expected type 'PropertiesObject'". Pass the whole properties object as one variable of type `PropertiesObject`, or the whole array as one variable of type `[RecordsCreateInputType!]!`. Measured on staging.
+
+### `remote_records` and `remote_users`
+
+From the platform's public documentation, read 22 November 2026, **not measured**: both send a GET only, read only, to an endpoint page you write, and are "not available in requests sent by another instance". The bundled schema lists them as `remote_records(page, per_page!, endpoint!, filter, sort)` and `remote_users(page, per_page!, filter, sort, endpoint!)`.
 
 ## Troubleshooting Flowchart
 

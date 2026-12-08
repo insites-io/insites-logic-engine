@@ -6,7 +6,7 @@ Access current deployment environment.
 
 **Type:** String
 
-**Values:** `'staging'`, `'production'`, or custom environment names
+**Values:** `'staging'` or `'production'`. An Insites instance has no other environment.
 
 **Example:**
 
@@ -18,7 +18,7 @@ Access current deployment environment.
 {% if context.environment == 'production' %}
   Production Mode
 {% else %}
-  Staging/Development Mode
+  Staging Mode
 {% endif %}
 ```
 

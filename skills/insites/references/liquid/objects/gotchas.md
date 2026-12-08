@@ -352,7 +352,7 @@ Measured on an instance in September 2026: `context.location.origin` rendered an
 
 **Solution:** Check environment first:
 ```liquid
-{%- if context.environment.is_production -%}
+{%- if context.environment == 'production' -%}
   {{ context.constants.production_api_key }}
 {%- endif -%}
 ```
