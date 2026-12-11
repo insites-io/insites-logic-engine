@@ -217,6 +217,8 @@ Available after authentication. Contains basic user fields. This is the foundati
 
 **Note:** `context.current_user` is `null` when the CSRF token is missing on non-GET requests. Always include the `authenticity_token` in forms. For permission checks, load the full profile (with roles) via GraphQL as shown above.
 
+On a page guarded by an authorization policy that needs a signed-in person, that null person fails the policy, so a write sent without the token gets the policy's refusal, not the page. Measured on a v7 staging instance on 11 December 2026 (TW#27110123): `PATCH` to a `format: json` page behind `modules/insites_crm/insites_only_allowed_by_administrators`, sent without `X-CSRF-Token` by a signed-in administrator, answered **404 with the site's HTML not-found page**, three times. The same request with the token answered the page's own JSON (422 and 200). A `GET` sent right after the three refused writes answered 200 with JSON, so the session was not ended. Only `PATCH` was measured. A client that sees an HTML 404 from a JSON endpoint should suspect a missing token before a missing route.
+
 ### context.authenticity_token
 
 The CSRF token for the current session. Include in every non-GET form.
