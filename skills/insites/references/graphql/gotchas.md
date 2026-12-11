@@ -165,6 +165,8 @@ A unique `external_id` is a compare-and-swap too: create one row per slot with `
 
 **`external_id` is unique per instance, across every table, not per table.** Measured on a v6 staging instance on 8 December 2026 (insites-cli 6.6.0, TW#27105064): the errors were `Key (instance_id, external_id) already exists` and, from `record_create`, `External has already been taken`. Put the table or a key name in the value (`"<table>-<key>"`) so two tables cannot collide. `record_update` can overwrite `external_id`; an update that sets other properties and leaves `external_id` out keeps it.
 
+**A deleted record frees its `external_id`.** Measured on a v7 staging instance on 11 December 2026 (TW#27110123): a record made with `record_create` and a fixed `external_id`, then removed with `record_delete` (`table` passed), was made again by a second `record_create` with the same `external_id`, which succeeded. While the first row was live, a second create with that value was refused. So a unique `external_id` holds one live row per key, not one row ever: a key can be reused after a delete, and a check that a key "was never used" cannot rely on it. What the deleted row's own `external_id` reads as afterwards was not measured.
+
 ### A property written through `value` is text
 
 A property written with `value` is stored as text, so a later `value_int` filter does not match it; written with `value_int` or `increment`, both filters match. And a **number** passed as `value` fails the whole mutation with no exception: the result holds only an `errors` key and nothing is written. Pass a string (`value: "{{ n }}"`, or `n | append: ''` before binding it as a variable).
