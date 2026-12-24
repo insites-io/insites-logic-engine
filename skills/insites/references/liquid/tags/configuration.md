@@ -268,7 +268,7 @@ Generates CAPTCHA/spam protection markup. It does not verify anything: verificat
 
 ## context (tag)
 
-Sets the request-level locale.
+Documented as setting the request-level locale. Measured not to change `context.language` (see `api.md`, "context (tag)").
 
 ```liquid
 {% context language: 'de' %}

@@ -149,7 +149,7 @@ en:
 {{ 'app.missing' | t: default: 'Fallback text' }}
 ```
 
-The current language is `context.language` (see `../objects/README.md`). English is the default. A `?language=de` query parameter changes it for the request, and so does `{% context language: 'de' %}` (see `../tags/api.md`). A key missing from that language falls back to English. A key missing everywhere renders `translation missing:` unless you pass `default:`.
+The current language is `context.language` (see `../objects/README.md`). English is the default. A `?language=de` query parameter changes it for the request. `{% context language: 'de' %}` was measured not to change it (25 Dec 2026, see `../tags/api.md`). A key missing from that language falls back to English. A key missing everywhere renders `translation missing:` unless you pass `default:`.
 
 Translations are optional. Text written straight into a template works; use translation files when the site serves more than one language. Deploys report duplicate translation keys by file (see `../../platform-changes-2026.md`). The admin GraphQL API manages keys with `admin_translation_set`, `admin_translation_set_json` and `admin_translation_unset`. Public guide: https://docs.insites.io/developers-guide/translations-introduction and https://docs.insites.io/developers-guide/multi-language-page.
 

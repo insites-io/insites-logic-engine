@@ -283,7 +283,13 @@ Render CAPTCHA markup for form spam protection. It renders only; it checks nothi
 
 ## context (tag)
 
-Set the locale for the current request.
+Documented as setting the locale for the current request.
+
+Do not rely on it to change the language. Measured on 25 Dec 2026 on an ISA v7 staging site
+(`isa-v7-cms-test.staging-insites.io`), in a Liquid test run with `insites-cli test run`: `context.language` read `en`
+before `{% context language: 'es' %}` and still `en` after it, and `'date.formats.default' | t` returned `%Y-%m-%d`
+afterwards. Whether a page request behaves differently is not verified. To serve another language, use the `?language=`
+query parameter (https://docs.insites.io/developers-guide/multi-language-page).
 
 ```liquid
 {% context language: 'en' %}
