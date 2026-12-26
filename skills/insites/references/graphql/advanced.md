@@ -118,19 +118,45 @@ query search($page: Int = 1, $limit: Int = 20, $status: String) {
 }
 ```
 
-When `$status` is `null`, the property filter is effectively skipped.
+When `$status` is `null` or an empty string, the property filter is skipped (measured, see the next section).
 
-## Null Variable Behavior in Filters
+## Null and Empty Values in Filters
 
-Understanding how null variables affect filters is critical:
+A filter whose value is `null` or an empty string is **ignored**: the query answers every row of the table. An id or a name that arrives empty therefore does not find "nothing", it finds everything.
 
-| Scenario | Behavior |
-|----------|----------|
-| `{ name: "status", value: $status }` where `$status` is null | Filter is **ignored** (matches all) |
-| `{ name: "status", value: "" }` (empty string) | Matches records where status is empty string |
-| `{ name: "status", value: "null" }` (string "null") | Matches records where status is literally "null" |
+Measured on 27 December 2026 on `iia-v7-uat.staging-insites.io`, with `insites-cli exec graphql` and inline values, on a table that held 11 rows (7 with `system_field` = `order_status`, 4 with `quote_status`):
 
-This means optional filters work naturally -- just do not pass the variable and the filter drops out.
+| Filter | Rows answered |
+|--------|---------------|
+| No filter but the table | 11 of 11 |
+| `properties: [{ name: "system_field", value: null }]` | 11 of 11 (ignored) |
+| `properties: [{ name: "system_field", value: "" }]` | 11 of 11 (ignored) |
+| `properties: [{ name: "system_field", value: " " }]` (one space) | 0 of 11 |
+| `properties: [{ name: "system_field", value: "brand" }]` (a value no row holds) | 0 of 11 |
+| `id: { value: null }` | 11 of 11 (ignored) |
+| `id: { value: "" }` | 11 of 11 (ignored) |
+| `id: { value: 0 }` | 0 of 11 |
+| `id: { value: "abc" }` | 0 of 11 |
+| `id: { value: "39046abc" }` | 1 of 11: the row whose id is 39046. Leading digits are read as the id and the rest is dropped |
+| `id: { value_in: null }` | 11 of 11 (ignored) |
+| `id: { value_in: [] }` | 0 of 11 |
+| `external_id: { value: null }` | 11 of 11 (ignored) |
+| `external_id: { value: "" }` | 11 of 11 (ignored) |
+| `external_id: { value: "no_such_xyz" }` | 0 of 11 |
+
+The same results for `null`, an empty string, a `null` id list and an empty id list were measured the same day on `isa-v7-cms-test.staging-insites.io`, through `.graphql` files called with variables (11 of 11, 11 of 11, 11 of 11 and 0).
+
+An earlier version of this section said an empty string "matches records where status is empty string". That was measured to be wrong.
+
+Not measured: `value: "null"` (the four-letter string); other filter kinds such as `contains`, `range` or `exists`; a property of a type other than string; mutations (`records_update_all`, `records_delete_all`). Inferred, not measured: a mutation that takes the same filter would ignore an empty value the same way, so treat it as if it does until someone measures it.
+
+What to do about it:
+
+- **An optional filter works by leaving the variable out**, or passing `null` or an empty string. That is the useful side.
+- **A required id or name must be checked before the query runs.** If `context.params.id` is blank and goes into `id: { value: $id }`, the query answers the first rows of the whole table, and code that then edits or deletes "the record it found" acts on a row nobody named. Answer 404 for a blank or malformed id before the query.
+- **Check the format of an id, not only that it is present.** `"39046abc"` finds record 39046. Compare the id of the row found with the id that was sent, and act on the row found.
+- **Refuse a delete or update of a list that names no ids.** A `null` list matches every row; only an empty list matches none.
+- **To find rows where a property really is empty**, do not pass an empty string. Use the `exists` filter (not measured here).
 
 ## Optimizing per_page for Different Use Cases
 
