@@ -309,6 +309,10 @@ An instance appears in CloudShell once it has a connection, created by the Conso
 
 `insites_select_instance` is per session since CloudShell v1.2.2 (see [Deploying Through CloudShell](README.md#deploying-through-cloudshell)). A client that sends no MCP session id falls back to a single per-person selection, shared by all that person's sessions. A slot from `insites_request_upload` stays bound to the instance it was requested for. Before v1.2.2 the selection was shared, and on 29 September 2026 another session switched it mid-batch so files landed on the wrong instance.
 
+### Read Back the Content Type of a Deployed Script, Not Only Its Bytes
+
+The file store can serve a `.js` file as `image/svg+xml` when markup such as `<svg` sits near the top of the file, whatever type the upload named. A browser will not run it, and a checksum comparison passes. After deploying a script, run `curl -sI` on the address the page loads, with a fresh query string, and check `content-type`. See [Assets gotchas, A File Uploaded Without a Content-Type Is Typed From Its Bytes](../assets/gotchas.md#a-file-uploaded-without-a-content-type-is-typed-from-its-bytes).
+
 ### Check `backupRetained` Before Relying on a Rollback
 
 When `insites_commit_upload` overwrites a file, CloudShell normally keeps the replaced file for 30 days. The commit result says whether it did in `backupRetained`. On 13 November 2026 a second overwrite of the same file returned `false` ("No copy of the replaced file could be read"). When it is `false`, roll back by uploading the previous version yourself.
